@@ -7,7 +7,7 @@ One of the more complicated actions a player will take in a deck-builder is the 
 1. ActionBasePickCards.perform_action() is called from the ActionHandler.
 1. The raw input cardset is obtained. This is determined from the card picking type, aka the pile. This can be things like:
 
-    a. The card invoking the action. Important to note is this is the only way a card can mutate itself, as when a card is in play it is in limbo (removed from ALL piles) and thus not target-able through other pile selections. If you'd like to target the card and other cards, you'll need 2 card pick actions.
+    a. The card invoking the action. Important to note is this is the only way a card can pick itself, as when a card is in play it is in limbo (removed from ALL piles) and thus not target-able through other pile selections. If you'd like to target the card and other cards, you'll need 2 card pick actions. You may also use a BaseCardsetAction with pick_played_card = true and skip the picking process if just selecting the played card.
 
     b. The player's hand
 

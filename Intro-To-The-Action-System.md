@@ -30,9 +30,9 @@ Tada! As you can see most of it is card related, but there's quite a few other p
 
 Also very important to remember (more on that in ActionHandler section below), action payloads are stored in a LIFO: Last In First Out. This means that if you have a card that you want to attack and then block, you define it as [block action, attack action] so the attack happens first.
 
-# Action Targets And The Action Hierarchy
+# Action Value Hierarchy, CardPlayRequest, and Value Aliasing
 
-Okay so you understand what an action looks like and why they're used, now let's talk about how they're actually configured. As it turns out, the above example with the block card is only one tiny piece. Maybe take a closer look at it again...
+Okay so you understand what an action looks like and why they're used, now let's talk about how they're actually configured and how data is passed around. As it turns out, the above example with the block card is only one tiny piece. Maybe take a closer look at it again...
 
 <img width="190" height="125" alt="too close" src="https://github.com/user-attachments/assets/add81ddd-b39e-424c-91de-c963f5296525" />
 
@@ -80,7 +80,7 @@ Both actions will generate 10 block each. If the block value changes, it will af
 
 You'll wind up with 27 block. And the third block action will always give 7, regardless of card_values.
 
-But wait, what if I want to block for two seperate values, and have both of those values modifiable in the card itself? For instance, block for 10 then block for 6, with an upgrade on the card doing 10(12) + 6(8). Well that's where action value aliasing comes in.
+But wait, what if I want to block for two separate+ values, and have both of those values modifiable in the card itself? For instance, block for 10 then block for 6, with an upgrade on the card doing 10(12) + 6(8). Well that's where action value aliasing comes in.
 
 ## Value Aliasing
 
@@ -92,7 +92,23 @@ Back to our block card example. We can now mess with the middle block action to 
 
 <img width="416" height="495" alt="custom key names" src="https://github.com/user-attachments/assets/52d34485-bc29-4c87-a677-af43dca87c75" />
 
-A common place you'll see this is in cards that apply multiple status effects. Usually the status effect id will be aliased.
+The usual place you'll see this is in cards that apply multiple status effects, where the status effect id will be aliased.
+
+# Action Targets and Target Overrides
+
+A really common thing you'll do when playing the game is to play a card or use a consumable and be prompted to select a target enemy. This is controlled via the CardData.card_requires_target and ConsumableData.consumable_requires_target flags.
+
+Once a target is selected (or not selected), either the given target or null will be passed to the CardPlayRequest. Each action will also gain a list of targets via BaseAction.targets, which in the case of manual user input is the same thing.
+
+From there, before the action is performed it will call get_adjusted_action_targets(). It will either use the selected targets supplied to it (default), or use a target override to select different targets via the BaseAction.TARGET_OVERRIDES enum. It will then run through that list of targets, filtering out the ones that are dead so as not to target them (this too can be overridden with "force_dead_targets": true)
+
+After it has a list of valid targets, the action is executed against them. For a lot of actions that don't allow selection, you'll use a target override of some kind, usually the player (self buffs) or all enemies (AoE attacks). For the blocking example, if you did not provide an override it would simply not generate any block to the player because the target is null and thus not considered valid.
+
+# Time Delay and is_instant_action()
+
+Each action, once performed, has a delay where the game will wait after execution in order to ensure that all the actions aren't be executed in one frame. It'd be really silly after all to attack and enemy with a 5 hit attack and all the attacks happen at the exact same time.
+
+In addition, some actions are always considered instant. They do not have a time_delay. This is achieved by overriding the is_instant_action() method in your action's script to return true.
 
 # The ActionHandler
 
@@ -120,3 +136,21 @@ First we get 7 block, then 15, then 10, with each block action getting its own q
 # The ActionGenerator
 
 In order to make generating actions much less of a headache, a factory singleton, ActionGenerator was created. This contains a generic method for turning JSON based action payloads into a list of BaseAction objects you can push onto the ActionHandler. It also contains a lot of factory methods used for generating actions used by the UI or general game mechanics and automatically pushing them to the stack. One example is resetting your energy at the start of your turn.
+
+# Common Actions
+
+## ActionAttackGenerator
+
+## ActionDrawGenerator
+
+Whenever
+
+## Meta Actions
+
+Meta actions are simply actions that affect or generate other actions. This includes if/else trees, "looping", and modifying action values.
+
+ActionValidator is your standard if statement. Supplying it validators can check for various conditions such as the state of the player. enemies, or the currently played card. If all validators pass it will generate a child payload of actions from passed_action_data, otherwise it will use failed_action_data.
+
+For for-loop logic, there is ActionVariableActionGenerator, which simply clones an action payload a given number of times.
+
+ActionVariableCostModifer will take a card's input energy costs and then multiply child action values by that amount. This is the primary meta action for getting X cost cards to work, and can be combined with ActionVariableActionGenerator to repeat an action X number of times by nesting them.

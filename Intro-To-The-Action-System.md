@@ -110,6 +110,12 @@ When the entire stack and current queue are emptied, it will emit the actions_fi
 
 Do note that the default behavior of populating action payloads onto the stack is to populate each action *as its own separate queue*. This means that if you have a list of actions ``[A, B, C, D]`` they will be populated onto the stack as ``[Queue(A), Queue([B]), Queue([C]), Queue([D])]``, which will be executed as D, C, B, A because stacks are Last-In-First-Out.
 
+So if we go back to the block card again...
+
+<img width="416" height="495" alt="custom key names" src="https://github.com/user-attachments/assets/52d34485-bc29-4c87-a677-af43dca87c75" />
+
+First we get 7 block, then 15, then 10, with each block action getting its own queue.
+
 
 # The ActionGenerator
 

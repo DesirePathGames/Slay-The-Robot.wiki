@@ -1,5 +1,0 @@
-1. [Action Handler](#Action-Handler)
-1. [Actions (Basic)](#Actions-Basic)
-1. [Actions (Advanced)](#Actions-Advanced)
-1. [Meta Actions](#Meta-Actions)
-1. [Action Interception](#Action-Interception)
